@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Petname Pals · an AI that invents cute pet names</title>
+<style>
+  :root { --bg:#fdf6ff; --card:#fff; --ink:#3b2f4a; --muted:#9b8fab; --line:#efe3f6; --pink:#ff8fb1; --pur:#b69cff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  .wrap { width: min(980px, 94vw); margin: 26px auto; display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 28px; padding: 24px; box-shadow: 0 10px 30px #e5d4f055; }
+  h1 { margin: 0; font-size: 28px; } h1 span { color: var(--pink); }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .stage { margin-top: 18px; border-radius: 24px; height: 300px; display: grid; place-items: center; position: relative;
+           background: radial-gradient(circle at 50% 40%, #fff 0%, #f6ecff 70%); overflow: hidden; }
+  #critter { width: 210px; height: 210px; animation: hop .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes hop { from { transform: translateY(40px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+  .name { text-align: center; margin-top: 14px; }
+  .name b { font-size: 40px; letter-spacing: .02em; text-transform: capitalize; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 99px; margin-left: 8px; vertical-align: middle; }
+  .new { background: #e2f8e4; color: #2f8a3e; } .classic { background: #fff1cc; color: #9a6b00; }
+  .letters { display: flex; justify-content: center; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+  .letters span { font: 700 12px ui-monospace, monospace; padding: 3px 7px; border-radius: 8px; }
+  .controls { display: flex; gap: 12px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; border: 0; border-radius: 18px; padding: 12px 22px; cursor: pointer; }
+  .go { background: var(--pink); color: white; font-size: 17px; box-shadow: 0 5px 0 #e06d93; }
+  .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #e06d93; }
+  .fav { background: #f3ebff; color: #7a5bd6; }
+  label { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mini { border: 2px solid var(--line); border-radius: 18px; padding: 8px 4px 6px; text-align: center; cursor: pointer; background: #fffcff; }
+  .mini:hover { border-color: var(--pur); }
+  .mini svg { width: 70px; height: 70px; } .mini div { font-weight: 800; text-transform: capitalize; font-size: 14px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px 0; text-align: center; grid-column: 1 / -1; }
+  @media (max-width: 800px) { .wrap { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>Petname <span>Pals</span> 🐾</h1>
+    <p class="sub">a tiny AI that invents cute pet names — and draws who they belong to</p>
+    <div class="stage"><svg id="critter" viewBox="0 0 200 200"></svg></div>
+    <div class="name"><b id="name">…</b><span id="badge" class="badge"></span>
+      <div class="letters" id="letters"></div>
+      <div class="muted" id="why"></div></div>
+    <div class="controls">
+      <button class="go" id="go">✨ New pal</button>
+      <button class="fav" id="save">♡ Keep</button>
+      <label>temperature <input type="range" id="temp" min="0.4" max="1.8" step="0.1" value="1" /> <b id="tv">1.0</b></label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Your pals</h2>
+    <div class="grid" id="pals"><div class="empty">press ♡ Keep to adopt a pal</div></div>
+    <h2 style="margin-top:24px">How it works</h2>
+    <p class="muted">The model reads the last <b id="ctxlen"></b> letters and predicts the next one, letter by letter, until it predicts “end”. It learned those odds from <b id="ntrain"></b> real pet names. The coloured letters above show how likely each choice was — <span style="color:#2f8a3e;font-weight:800">green = expected</span>, <span style="color:#d6336c;font-weight:800">pink = a surprising, creative pick</span>. Higher temperature = more surprises.</p>
+  </section>
+</div>
+<script src="model.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const N = MODEL.order, V = MODEL.vocab, TRAIN = new Set(TRAIN_NAMES);
+let current = null; const pals = [];
+
+// ---- same Witten-Bell smoothing as markov.py ----
+function dist(ctx) {
+  let p = Object.fromEntries(V.map((c) => [c, 1 / V.length]));
+  for (let j = 0; j < N; j++) {
+    const c = j ? ctx.slice(ctx.length - j) : "", table = MODEL.counts[j][c];
+    if (!table) continue;
+    const total = Object.values(table).reduce((a, b) => a + b, 0), distinct = Object.keys(table).length;
+    p = Object.fromEntries(V.map((ch) => [ch, ((table[ch] || 0) + distinct * p[ch]) / (total + distinct)]));
+  }
+  return p;
+}
+function generate(temp) {
+  let ctx = "^".repeat(N - 1), out = "", steps = [];
+  while (out.length < 10) {
+    let d = dist(ctx);
+    if (out.length < 3) { delete d["$"]; }
+    const w = Object.entries(d).map(([c, p]) => [c, Math.pow(p, 1 / temp)]);
+    const z = w.reduce((a, [, v]) => a + v, 0);
+    let r = Math.random() * z, pick = w[w.length - 1][0];
+    for (const [c, v] of w) { r -= v; if (r <= 0) { pick = c; break; } }
+    const pz = Object.values(d).reduce((a, b) => a + b, 0);
+    if (pick === "$") break;
+    steps.push([pick, d[pick] / pz]);
+    out += pick; ctx = (ctx + pick).slice(-(N - 1));
+  }
+  return { name: out, steps };
+}
+
+// ---- procedural critter from the name ----
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+const BODIES = ["#ffd6e0", "#ffe7b8", "#d7f0ff", "#e4d7ff", "#d9f5dd", "#ffdcc7", "#f7f7f7", "#ffe0f4"];
+function critter(name, size = 200) {
+  const h = hash(name), pick = (n, sh) => (h >>> sh) % n;
+  const body = BODIES[pick(BODIES.length, 0)], ear = pick(4, 4), eye = pick(3, 7), extra = pick(5, 10), shape = pick(2, 13);
+  const dark = "#3b2f4a";
+  const ears = [
+    `<path d="M52 70 L62 24 L88 56 Z M148 70 L138 24 L112 56 Z" fill="${body}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M62 38 L66 58 M138 38 L134 58" stroke="#ff8fb1" stroke-width="6" stroke-linecap="round"/>`,
+    `<ellipse cx="72" cy="34" rx="13" ry="34" fill="${body}" stroke="${dark}" stroke-width="4"/><ellipse cx="128" cy="34" rx="13" ry="34" fill="${body}" stroke="${dark}" stroke-width="4"/><ellipse cx="72" cy="38" rx="5" ry="22" fill="#ffb3c8"/><ellipse cx="128" cy="38" rx="5" ry="22" fill="#ffb3c8"/>`,
+    `<circle cx="58" cy="58" r="20" fill="${body}" stroke="${dark}" stroke-width="4"/><circle cx="142" cy="58" r="20" fill="${body}" stroke="${dark}" stroke-width="4"/><circle cx="58" cy="58" r="9" fill="#ffb3c8"/><circle cx="142" cy="58" r="9" fill="#ffb3c8"/>`,
+    `<path d="M100 40 q4 -22 18 -26 q-2 16 -14 26" fill="#8fd694" stroke="${dark}" stroke-width="3"/>`,
+  ][ear];
+  const eyes = [
+    `<circle cx="78" cy="108" r="8" fill="${dark}"/><circle cx="122" cy="108" r="8" fill="${dark}"/><circle cx="81" cy="105" r="3" fill="#fff"/><circle cx="125" cy="105" r="3" fill="#fff"/>`,
+    `<path d="M68 108 q10 -12 20 0 M112 108 q10 -12 20 0" stroke="${dark}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    `<ellipse cx="78" cy="108" rx="9" ry="11" fill="${dark}"/><ellipse cx="122" cy="108" rx="9" ry="11" fill="${dark}"/><circle cx="81" cy="103" r="3.5" fill="#fff"/><circle cx="125" cy="103" r="3.5" fill="#fff"/><circle cx="76" cy="112" r="1.8" fill="#fff"/><circle cx="120" cy="112" r="1.8" fill="#fff"/>`,
+  ][eye];
+  const extras = [
+    "",
+    `<path d="M86 62 l14 -12 l14 12 l-6 -18 l-8 6 l-8 -6 z" fill="#ffcf56" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>`,
+    `<path d="M120 54 q10 -12 18 0 q-8 4 -18 0 z M138 54 q10 -12 18 0 q-10 4 -18 0 z" fill="#ff8fb1" stroke="${dark}" stroke-width="3"/><circle cx="138" cy="54" r="4" fill="#ffcf56" stroke="${dark}" stroke-width="2"/>`,
+    `<circle cx="100" cy="158" r="7" fill="#ffcf56" stroke="${dark}" stroke-width="3"/><path d="M70 150 q30 10 60 0" stroke="#ff8fb1" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    `<path d="M150 100 q22 -6 26 -24" stroke="${dark}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="176" cy="74" r="7" fill="${body}" stroke="${dark}" stroke-width="3"/>`,
+  ][extra];
+  const blob = shape ? `<ellipse cx="100" cy="118" rx="66" ry="60" fill="${body}" stroke="${dark}" stroke-width="4"/>`
+    : `<path d="M100 54 C152 54 170 92 168 128 C166 168 134 180 100 180 C66 180 34 168 32 128 C30 92 48 54 100 54 Z" fill="${body}" stroke="${dark}" stroke-width="4"/>`;
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}"><ellipse cx="100" cy="188" rx="56" ry="7" fill="#00000010"/>${ears}${blob}
+    <ellipse cx="62" cy="128" rx="11" ry="7" fill="#ff8fb1" opacity=".55"/><ellipse cx="138" cy="128" rx="11" ry="7" fill="#ff8fb1" opacity=".55"/>
+    ${eyes}<path d="M92 128 q8 8 16 0" stroke="${dark}" stroke-width="4" fill="none" stroke-linecap="round"/>${extras}</svg>`;
+}
+
+function show(p) {
+  current = p;
+  const svg = $("#critter"); svg.outerHTML = critter(p.name).replace("<svg", '<svg id="critter"');
+  $("#name").textContent = p.name;
+  const isNew = !TRAIN.has(p.name);
+  $("#badge").className = "badge " + (isNew ? "new" : "classic");
+  $("#badge").textContent = isNew ? "brand new!" : "classic name";
+  $("#letters").innerHTML = (p.steps || []).map(([c, pr]) => {
+    const t = Math.min(1, pr / 0.5);
+    const col = `hsl(${140 * t + 340 * (1 - t) % 360}, 70%, ${92 - 8 * t}%)`, ink = t > 0.5 ? "#2f8a3e" : "#d6336c";
+    return `<span style="background:${col};color:${ink}" title="${(pr * 100).toFixed(0)}% likely">${c} ${(pr * 100).toFixed(0)}%</span>`;
+  }).join("");
+  $("#why").textContent = isNew ? "this name isn't in the training list — the AI made it up" : "the AI reproduced a name it learned";
+}
+function renderPals() {
+  $("#pals").innerHTML = pals.length ? pals.map((p, i) => `<div class="mini" data-i="${i}">${critter(p.name, 70)}<div>${p.name}</div></div>`).join("")
+    : '<div class="empty">press ♡ Keep to adopt a pal</div>';
+  $("#pals").querySelectorAll(".mini").forEach((el) => (el.onclick = () => show(pals[el.dataset.i])));
+}
+$("#go").onclick = () => show(generate(Number($("#temp").value)));
+$("#save").onclick = () => { if (current && !pals.find((p) => p.name === current.name)) { pals.unshift(current); renderPals(); } };
+$("#temp").oninput = () => ($("#tv").textContent = Number($("#temp").value).toFixed(1));
+$("#ctxlen").textContent = N - 1; $("#ntrain").textContent = TRAIN.size;
+window.addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); $("#go").click(); } });
+show(generate(1));
+</script>
+</body>
+</html>

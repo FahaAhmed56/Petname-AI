@@ -1,0 +1,239 @@
+{
+  "names": 309,
+  "best_order": 3,
+  "smoothing": "Witten-Bell",
+  "cv_bpc": {
+    "1": {
+      "mean": 4.322317930880075,
+      "std": 0.05219067512181997
+    },
+    "2": {
+      "mean": 3.697719627899333,
+      "std": 0.0922292236734532
+    },
+    "3": {
+      "mean": 3.534765655364036,
+      "std": 0.08794939557309364
+    },
+    "4": {
+      "mean": 3.6538654714602954,
+      "std": 0.10887836335985364
+    },
+    "5": {
+      "mean": 3.8045203165449584,
+      "std": 0.12044749769930384
+    },
+    "6": {
+      "mean": 3.9700415911835933,
+      "std": 0.12706238363582759
+    }
+  },
+  "per_order": {
+    "1": {
+      "heldout_bpc": 4.322317930880075,
+      "heldout_std": 0.05219067512181997,
+      "train_bpc": 4.29788081889727,
+      "novel": 0.9975,
+      "novel_and_pronounceable": 0.5525,
+      "samples": [
+        "trkckgreimuk",
+        "grocuyruepto",
+        "lblnuyitcrl",
+        "piso",
+        "lteetalbyri",
+        "hmw",
+        "npnslymmimfl",
+        "geenoi",
+        "rtustulgodss",
+        "unyliozur"
+      ]
+    },
+    "2": {
+      "heldout_bpc": 3.697719627899333,
+      "heldout_std": 0.0922292236734532,
+      "train_bpc": 3.42315128263473,
+      "novel": 0.9975,
+      "novel_and_pronounceable": 0.73,
+      "samples": [
+        "squelesalivi",
+        "ftocuzzzipso",
+        "mamouzrs",
+        "soardto",
+        "mshas",
+        "oky",
+        "ldilubllisky",
+        "ponkendddlle",
+        "brsttutigles",
+        "stowikkyis"
+      ]
+    },
+    "3": {
+      "heldout_bpc": 3.534765655364036,
+      "heldout_std": 0.08794939557309364,
+      "train_bpc": 2.4136867040054093,
+      "novel": 0.9725,
+      "novel_and_pronounceable": 0.8225,
+      "samples": [
+        "squeako",
+        "mitie",
+        "petzy",
+        "gmton",
+        "lowy",
+        "thon",
+        "rito",
+        "mshatancy",
+        "laffy",
+        "noonbupper"
+      ]
+    },
+    "4": {
+      "heldout_bpc": 3.6538654714602954,
+      "heldout_std": 0.10887836335985364,
+      "train_bpc": 1.7283445928446286,
+      "novel": 0.81,
+      "novel_and_pronounceable": 0.7425,
+      "samples": [
+        "squeaky",
+        "mitter",
+        "duttongo",
+        "mallybelboo",
+        "riri",
+        "muffy",
+        "olt",
+        "lady",
+        "boodles",
+        "pena"
+      ]
+    },
+    "5": {
+      "heldout_bpc": 3.8045203165449584,
+      "heldout_std": 0.12044749769930384,
+      "train_bpc": 1.4602365523525802,
+      "novel": 0.5275,
+      "novel_and_pronounceable": 0.49,
+      "samples": [
+        "squeaky",
+        "mittens",
+        "twix",
+        "rufurby",
+        "winnie",
+        "riri",
+        "muffles",
+        "wili",
+        "muffinn",
+        "winnie"
+      ]
+    },
+    "6": {
+      "heldout_bpc": 3.9700415911835933,
+      "heldout_std": 0.12706238363582759,
+      "train_bpc": 1.3548548632678472,
+      "novel": 0.3275,
+      "novel_and_pronounceable": 0.2925,
+      "samples": [
+        "squeaky",
+        "mittens",
+        "twix",
+        "rufus",
+        "puppet",
+        "nana",
+        "pancake",
+        "oomo",
+        "bire",
+        "noodle"
+      ]
+    }
+  },
+  "temperature": {
+    "0.4": {
+      "novel": 0.83,
+      "novel_and_pronounceable": 0.8125,
+      "mean_len": 5.1275,
+      "samples": [
+        "bumpoker",
+        "bumpop",
+        "poodles",
+        "bambles",
+        "hars",
+        "bear",
+        "per",
+        "cookinny"
+      ]
+    },
+    "0.6": {
+      "novel": 0.93,
+      "novel_and_pronounceable": 0.89,
+      "mean_len": 5.43,
+      "samples": [
+        "cona",
+        "bar",
+        "cuit",
+        "parocke",
+        "soker",
+        "rums",
+        "snut",
+        "ber"
+      ]
+    },
+    "0.8": {
+      "novel": 0.9725,
+      "novel_and_pronounceable": 0.885,
+      "mean_len": 5.535,
+      "samples": [
+        "conbobar",
+        "cyoyor",
+        "priri",
+        "soket",
+        "rums",
+        "snut",
+        "bes",
+        "per"
+      ]
+    },
+    "1.0": {
+      "novel": 0.985,
+      "novel_and_pronounceable": 0.885,
+      "mean_len": 5.855,
+      "samples": [
+        "dles",
+        "barady",
+        "snoboulos",
+        "sok",
+        "tiprky",
+        "snut",
+        "bet",
+        "per"
+      ]
+    },
+    "1.3": {
+      "novel": 0.9775,
+      "novel_and_pronounceable": 0.735,
+      "mean_len": 6.6875,
+      "samples": [
+        "dlesh",
+        "ashazeuppers",
+        "moo",
+        "rok",
+        "tirrowbonsta",
+        "bexiker",
+        "hoototty",
+        "crushletae"
+      ]
+    },
+    "1.7": {
+      "novel": 0.995,
+      "novel_and_pronounceable": 0.62,
+      "mean_len": 7.515,
+      "samples": [
+        "erion",
+        "ashazhsliecu",
+        "moo",
+        "rok",
+        "tlovlwholus",
+        "chy",
+        "pepeginxnxtz",
+        "pbuzztrcoodc"
+      ]
+    }
+  }
+}
